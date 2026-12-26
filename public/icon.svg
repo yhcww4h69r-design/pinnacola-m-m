@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+
+  <rect width="512" height="512" rx="110" fill="#17251f"/>
+
+  <circle cx="256" cy="256" r="190" fill="none" stroke="#d8c18d" stroke-width="8"/>
+
+  <text x="256" y="285" text-anchor="middle"
+
+        font-family="Georgia,serif" font-size="112"
+
+        fill="#e4ce9b">M&amp;M</text>
+
+  <text x="256" y="350" text-anchor="middle"
+
+        font-family="Arial,sans-serif" font-size="25"
+
+        letter-spacing="7" fill="#f5f2e9">PINNACOLA</text>
+
+</svg>
