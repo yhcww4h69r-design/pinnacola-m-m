@@ -33,7 +33,6 @@ function cardColor(card) {
     : "#202820";
 }
 
-// Ordinamento per seme e poi per valore crescente.
 function sortHandBySuit(cards) {
   const rankOrder = Object.fromEntries(
     RANKS.map((rank, index) => [rank, index])
@@ -57,7 +56,6 @@ function sortHandBySuit(cards) {
   });
 }
 
-// Ordinamento per valore crescente e poi per seme.
 function sortHandByNumber(cards) {
   const rankOrder = Object.fromEntries(
     RANKS.map((rank, index) => [rank, index])
@@ -420,6 +418,15 @@ export default function App() {
     }
   }
 
+  async function startNextHand() {
+    try {
+      await performAction("next_hand");
+      setMessage("La mano successiva è iniziata!");
+    } catch (error) {
+      setMessage(error.message);
+    }
+  }
+
   async function drawStock() {
     try {
       await performAction("draw_stock");
@@ -736,6 +743,7 @@ export default function App() {
       {room && game && (
         <section className="game-card table-card">
           <h2>Tavolo di gioco</h2>
+          <p className="hand-number">Mano {game.handNumber || 1}</p>
 
           <div className="game-score">
             <div>
@@ -758,11 +766,72 @@ export default function App() {
                   game.winner === game.player ? "tu" : "avversario"
                 }`
               : game.status === "hand_finished"
-                ? "Mano terminata. La prossima mano non è ancora disponibile."
+                ? "Mano terminata."
                 : isMyTurn
                   ? "È il tuo turno"
                   : "Turno dell'avversario"}
           </div>
+
+          {(game.status === "hand_finished" || game.status === "finished") &&
+            game.lastHandResult && (
+              <div className="round-result">
+                <h3>
+                  {game.status === "finished"
+                    ? "Risultato finale"
+                    : "Fine mano"}
+                </h3>
+
+                <p>
+                  {game.lastHandResult.closer === game.player
+                    ? "Hai chiuso tu."
+                    : `${opponentName || "L'avversario"} ha chiuso.`}
+                </p>
+
+                <div className="game-score">
+                  <div>
+                    <strong>{myName || "Tu"}</strong>
+                    <span>
+                      {game.lastHandResult.roundScores[game.player] > 0 ? "+" : ""}
+                      {game.lastHandResult.roundScores[game.player]} punti questa mano
+                    </span>
+                    <span>
+                      Totale: {game.lastHandResult.finalScores[game.player]}
+                    </span>
+                  </div>
+
+                  <div>
+                    <strong>{opponentName || "Avversario"}</strong>
+                    <span>
+                      {game.lastHandResult.roundScores[
+                        game.player === "player1" ? "player2" : "player1"
+                      ] > 0 ? "+" : ""}
+                      {game.lastHandResult.roundScores[
+                        game.player === "player1" ? "player2" : "player1"
+                      ]} punti questa mano
+                    </span>
+                    <span>
+                      Totale: {game.lastHandResult.finalScores[
+                        game.player === "player1" ? "player2" : "player1"
+                      ]}
+                    </span>
+                  </div>
+                </div>
+
+                {game.status === "finished" ? (
+                  <p>
+                    {game.winner === game.player
+                      ? "Hai vinto la partita!"
+                      : "L'avversario ha vinto la partita."}
+                  </p>
+                ) : game.player === "player1" ? (
+                  <button onClick={startNextHand} disabled={busy}>
+                    {busy ? "Attendi..." : "Inizia mano successiva"}
+                  </button>
+                ) : (
+                  <p>In attesa che l'host inizi la mano successiva.</p>
+                )}
+              </div>
+            )}
 
           <div className="pile-area">
             <div className="pile-box">
