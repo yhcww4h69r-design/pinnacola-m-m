@@ -526,7 +526,14 @@ export function createMeld(cards, type, owner) {
 // CALARE UNA COMBINAZIONE SUL TAVOLO
 // ==========================================
 
-export function layMeld(game, player, cardIds, type) {
+
+export function layMeld(
+  game,
+  player,
+  cardIds,
+  type,
+  jokerRepresentations = {}
+) {
   checkTurn(game, player);
 
   if (game.phase !== "play") {
@@ -543,7 +550,6 @@ export function layMeld(game, player, cardIds, type) {
 
   const hand = [...game.hands[player]];
 
-  // Recupera le carte selezionate dalla mano.
   const selectedCards = cardIds.map(id => {
     const card = hand.find(item => item.id === id);
 
@@ -553,8 +559,73 @@ export function layMeld(game, player, cardIds, type) {
       );
     }
 
-    return card;
+    if (card.joker) {
+      const representation = jokerRepresentations[id];
+
+      if (!representation) {
+        throw new Error(
+          "Devi dichiarare quale carta rappresenta ogni jolly."
+        );
+      }
+
+      return {
+        ...card,
+        represents: {
+          rank: representation.rank,
+          suit: representation.suit
+        }
+      };
+    }
+
+    return { ...card };
   });
+
+  if (
+    game.pendingMandatoryCardId &&
+    !cardIds.includes(game.pendingMandatoryCardId)
+  ) {
+    throw new Error(
+      "Devi giocare la carta scelta dal pozzo."
+    );
+  }
+
+  const meld = createMeld(selectedCards, type, player);
+
+  const remainingHand = hand.filter(
+    card => !cardIds.includes(card.id)
+  );
+
+  return {
+    ...game,
+
+    hands: {
+      ...game.hands,
+      [player]: remainingHand
+    },
+
+    melds: {
+      ...game.melds,
+      [player]: [
+        ...game.melds[player],
+        meld
+      ]
+    },
+
+    hasPlayedPinnacola: {
+      ...game.hasPlayedPinnacola,
+      [player]:
+        game.hasPlayedPinnacola[player] ||
+        meld.isPinnacola
+    },
+
+    pendingMandatoryCardId:
+      game.pendingMandatoryCardId &&
+      cardIds.includes(game.pendingMandatoryCardId)
+        ? null
+        : game.pendingMandatoryCardId
+  };
+}
+
 
   // Se hai raccolto dal pozzo, devi giocare
   // proprio la carta che hai scelto.
