@@ -81,6 +81,10 @@ export function createInitialGame() {
 
     discardPile: [firstDiscard],
 
+    // Identifica in modo permanente la prima carta
+    // scoperta all'inizio della partita.
+    initialDiscardCardId: firstDiscard.id,
+
     currentPlayer: "player1",
 
     turn: 1,
@@ -190,11 +194,13 @@ export function drawFromDiscard(
     throw new Error("Posizione della carta non valida.");
   }
 
-  // La prima carta iniziale può essere presa liberamente.
-  const isInitialCard = pile.length === 1 && index === 0;
-
   const takenCards = pile.slice(index);
   const selectedCard = pile[index];
+
+  // Solo la carta scoperta all'inizio della partita
+  // può essere presa senza obbligo di calarla.
+  const isInitialCard =
+    selectedCard.id === game.initialDiscardCardId;
 
   return {
     ...game,
@@ -383,8 +389,6 @@ export function validateScale(cards) {
     };
   }
 
-  // Una scala normale può contenere al massimo
-  // 13 carte. La pinnacolone ne contiene 14.
   if (cards.length > 14) {
     return {
       valid: false,
@@ -410,9 +414,9 @@ export function validateScale(cards) {
       card => RANK_INDEX[card.rank]
     );
 
-    // PINNACOLONE:
+    // PINNACOLONE NATURALE:
     // A-2-3-4-5-6-7-8-9-10-J-Q-K-A
-    // Deve essere naturale, senza jolly.
+
     if (cards.length === 14) {
       if (hasJoker) {
         return {
@@ -452,6 +456,7 @@ export function validateScale(cards) {
 
     // Nelle scale normali non possono esserci
     // due carte che rappresentano lo stesso valore.
+
     if (new Set(positions).size !== positions.length) {
       return {
         valid: false,
@@ -461,6 +466,7 @@ export function validateScale(cards) {
 
     // Verifica la sequenza circolare:
     // A-2-3 ... Q-K-A-2-3 ...
+
     const isConsecutive = Array.from(
       { length: 13 },
       (_, start) => {
@@ -657,6 +663,7 @@ export function layMeld(
 
   // La carta obbligatoria raccolta dal pozzo
   // deve essere inclusa nella combinazione.
+
   if (
     game.pendingMandatoryCardId &&
     !cardIds.includes(game.pendingMandatoryCardId)
