@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
 
 const SESSION_KEY = "pinnacola-mm-session";
@@ -97,6 +97,11 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
 
+  // Evita che il controllo automatico si sovrapponga
+  // a un altro controllo o a un'azione del giocatore.
+  const pollingRef = useRef(false);
+  const busyRef = useRef(false);
+
   async function loadRoom(roomCode, token) {
     const { data, error } = await supabase.rpc("get_pin_room", {
       p_code: roomCode,
@@ -108,8 +113,6 @@ export default function App() {
     setRoom(data);
     setCode(data.code);
     setMode("room");
-
-    // CORREZIONE: recupera la revisione della stanza.
     setRevision(Number(data.revision));
 
     return data;
@@ -147,6 +150,7 @@ export default function App() {
       throw new Error("Stato della partita non ancora caricato.");
     }
 
+    busyRef.current = true;
     setBusy(true);
     setMessage("");
 
@@ -192,6 +196,7 @@ export default function App() {
 
       throw error;
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -210,6 +215,7 @@ export default function App() {
       });
   }, []);
 
+  // SINCRONIZZAZIONE REALTIME
   useEffect(() => {
     if (!supabase || !room?.code) return undefined;
 
@@ -226,13 +232,19 @@ export default function App() {
         async () => {
           const session = getSession();
 
-          if (!session?.token) return;
+          if (!session?.token || busyRef.current || pollingRef.current) {
+            return;
+          }
+
+          pollingRef.current = true;
 
           try {
             await loadRoom(room.code, session.token);
             await refreshGame(room.code, session.token);
           } catch (error) {
-            setMessage(error.message || "Errore di aggiornamento.");
+            console.error("Errore aggiornamento Realtime:", error);
+          } finally {
+            pollingRef.current = false;
           }
         }
       )
@@ -243,10 +255,50 @@ export default function App() {
     };
   }, [room?.code]);
 
+  // SINCRONIZZAZIONE AUTOMATICA DI SICUREZZA
+  // Controlla il database ogni 2 secondi.
+  // Funziona anche se Realtime non invia notifiche.
+  useEffect(() => {
+    if (!supabase || !room?.code) return undefined;
+
+    const roomCode = room.code;
+
+    const interval = window.setInterval(async () => {
+      const session = getSession();
+
+      if (
+        !session?.token ||
+        session.code !== roomCode ||
+        busyRef.current ||
+        pollingRef.current
+      ) {
+        return;
+      }
+
+      pollingRef.current = true;
+
+      try {
+        await loadRoom(roomCode, session.token);
+        await refreshGame(roomCode, session.token);
+      } catch (error) {
+        // Gli errori temporanei del controllo automatico
+        // non interrompono la partita né mostrano avvisi continui.
+        console.error("Controllo automatico:", error);
+      } finally {
+        pollingRef.current = false;
+      }
+    }, 2000);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [room?.code]);
+
   async function createRoom(event) {
     event.preventDefault();
     if (!supabase) return;
 
+    busyRef.current = true;
     setBusy(true);
     setMessage("");
 
@@ -273,6 +325,7 @@ export default function App() {
     } catch (error) {
       setMessage(error.message || "Impossibile creare la stanza.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -281,6 +334,7 @@ export default function App() {
     event.preventDefault();
     if (!supabase) return;
 
+    busyRef.current = true;
     setBusy(true);
     setMessage("");
 
@@ -308,6 +362,7 @@ export default function App() {
     } catch (error) {
       setMessage(error.message || "Impossibile entrare nella stanza.");
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
@@ -836,6 +891,8 @@ export default function App() {
             className="secondary"
             onClick={() => {
               const session = getSession();
+
+              if (!session) return;
 
               refreshGame(session.code, session.token)
                 .catch(error => setMessage(error.message));
