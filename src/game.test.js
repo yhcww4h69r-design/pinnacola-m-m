@@ -11,12 +11,16 @@ import {
   validateScale,
   validateSet,
   addCardsToMeld,
-  replaceMeldJoker
+  replaceMeldJoker,
+  calculateHandPoints,
+  calculateMeldPoints,
+  calculateRoundScores,
+  finishHand
 } from "./game.js";
 
-function card(rank, suit = "cuori") {
+function card(rank, suit = "cuori", id = null) {
   return {
-    id: `${rank}-${suit}`,
+    id: id || `${rank}-${suit}`,
     rank,
     suit,
     joker: false
@@ -33,32 +37,34 @@ function joker(id, rank, suit = "cuori") {
   };
 }
 
-function meldGame(meld, hand) {
-  return {
-    ...createInitialGame(),
-    currentPlayer: "player1",
-    phase: "play",
-    hands: {
-      player1: hand,
-      player2: []
-    },
-    melds: {
-      player1: [],
-      player2: [meld]
-    }
-  };
-}
-
-function scaleMeld(cards) {
+function scaleMeld(cards, owner = "player1") {
   return {
     id: "meld-scale",
-    owner: "player2",
+    owner,
     type: "scale",
     cards,
     hasJoker: cards.some(c => c.joker),
     isPinnacola: false,
     isPinnacolone: false,
     doublesScore: false
+  };
+}
+
+function meldGame(meld, hand, owner = "player1") {
+  const other = owner === "player1" ? "player2" : "player1";
+
+  return {
+    ...createInitialGame(),
+    currentPlayer: other === "player1" ? "player1" : "player1",
+    phase: "play",
+    hands: {
+      player1: owner === "player1" ? hand : hand,
+      player2: owner === "player2" ? hand : []
+    },
+    melds: {
+      player1: owner === "player1" ? [meld] : [],
+      player2: owner === "player2" ? [meld] : []
+    }
   };
 }
 
@@ -84,27 +90,22 @@ test("La distribuzione iniziale assegna 13 carte a ciascuno", () => {
 });
 
 test("Sono valide le scale A-2-3, Q-K-A e K-A-2", () => {
-  assert.equal(
-    validateScale([card("A"), card("2"), card("3")]).valid,
-    true
-  );
+  assert.equal(validateScale([
+    card("A"), card("2"), card("3")
+  ]).valid, true);
 
-  assert.equal(
-    validateScale([card("Q"), card("K"), card("A")]).valid,
-    true
-  );
+  assert.equal(validateScale([
+    card("Q"), card("K"), card("A")
+  ]).valid, true);
 
-  assert.equal(
-    validateScale([card("K"), card("A"), card("2")]).valid,
-    true
-  );
+  assert.equal(validateScale([
+    card("K"), card("A"), card("2")
+  ]).valid, true);
 });
 
 test("Una scala con carte non consecutive non è valida", () => {
   const result = validateScale([
-    card("A"),
-    card("3"),
-    card("4")
+    card("A"), card("3"), card("4")
   ]);
 
   assert.equal(result.valid, false);
@@ -112,13 +113,8 @@ test("Una scala con carte non consecutive non è valida", () => {
 
 test("Una scala naturale di 7 carte è una pinnacola", () => {
   const result = validateScale([
-    card("A"),
-    card("2"),
-    card("3"),
-    card("4"),
-    card("5"),
-    card("6"),
-    card("7")
+    card("A"), card("2"), card("3"),
+    card("4"), card("5"), card("6"), card("7")
   ]);
 
   assert.equal(result.valid, true);
@@ -128,12 +124,8 @@ test("Una scala naturale di 7 carte è una pinnacola", () => {
 
 test("Una scala di 7 carte con jolly non raddoppia", () => {
   const result = validateScale([
-    card("A"),
-    card("2"),
-    card("3"),
-    card("4"),
-    card("5"),
-    card("6"),
+    card("A"), card("2"), card("3"),
+    card("4"), card("5"), card("6"),
     joker("j1", "7")
   ]);
 
@@ -149,10 +141,9 @@ test("Una pinnacolone naturale è valida", () => {
     "8", "9", "10", "J", "Q", "K", "A"
   ];
 
-  const cards = ranks.map((rank, index) => ({
-    ...card(rank),
-    id: `p-${index}`
-  }));
+  const cards = ranks.map((rank, index) =>
+    card(rank, "cuori", `p-${index}`)
+  );
 
   const result = validateScale(cards);
 
@@ -201,7 +192,7 @@ test("Un poker con jolly è valido ma non raddoppia", () => {
 test("Non sono validi due semi uguali in un tris", () => {
   const result = validateSet([
     card("A", "cuori"),
-    card("A", "cuori"),
+    card("A", "cuori", "a2"),
     card("A", "fiori")
   ]);
 
@@ -238,11 +229,11 @@ test("Una successiva carta del pozzo deve essere calata", () => {
     ...createInitialGame(),
     currentPlayer: "player1",
     phase: "draw",
-    discardPile: [later],
+    discardPile: [initial, later],
     initialDiscardCardId: initial.id
   };
 
-  const next = drawFromDiscard(game, "player1", 0);
+  const next = drawFromDiscard(game, "player1", 1);
 
   assert.equal(next.pendingMandatoryCardId, later.id);
 });
@@ -263,7 +254,6 @@ test("Lo scarto passa il turno all'altro giocatore", () => {
   );
 
   const cardId = game.hands.player1[0].id;
-
   const next = discardCard(game, "player1", cardId);
 
   assert.equal(next.currentPlayer, "player2");
@@ -272,18 +262,17 @@ test("Lo scarto passa il turno all'altro giocatore", () => {
 });
 
 // ==========================================
-// TEST ATTACCHI ALLE COMBINAZIONI
+// TEST ATTACCHI ALLE PROPRIE COMBINAZIONI
 // ==========================================
 
-test("Si può aggiungere una carta alla scala dell'avversario", () => {
+test("Si può aggiungere una carta alla propria scala", () => {
   const meld = scaleMeld([
-    card("4"),
-    card("5"),
-    card("6")
+    card("4"), card("5"), card("6")
   ]);
 
   const game = meldGame(meld, [
-    card("7")
+    card("7"),
+    card("9", "quadri")
   ]);
 
   const next = addCardsToMeld(
@@ -293,20 +282,44 @@ test("Si può aggiungere una carta alla scala dell'avversario", () => {
     ["7-cuori"]
   );
 
-  assert.equal(next.hands.player1.length, 0);
-  assert.equal(next.melds.player2[0].cards.length, 4);
-  assert.equal(next.melds.player2[0].cards.some(c => c.rank === "7"), true);
+  assert.equal(next.hands.player1.length, 1);
+  assert.equal(next.melds.player1[0].cards.length, 4);
+  assert.equal(
+    next.melds.player1[0].cards.some(c => c.rank === "7"),
+    true
+  );
 });
 
-test("Non si può aggiungere una carta che rende invalida la scala", () => {
+test("Non si possono aggiungere carte alle combinazioni avversarie", () => {
   const meld = scaleMeld([
-    card("4"),
-    card("5"),
-    card("6")
+    card("4"), card("5"), card("6")
+  ], "player2");
+
+  const game = meldGame(
+    meld,
+    [card("7"), card("9", "quadri")],
+    "player2"
+  );
+
+  assert.throws(
+    () => addCardsToMeld(
+      game,
+      "player1",
+      meld.id,
+      ["7-cuori"]
+    ),
+    /combinazioni avversarie/
+  );
+});
+
+test("Non si può aggiungere una carta che rende invalida la propria scala", () => {
+  const meld = scaleMeld([
+    card("4"), card("5"), card("6")
   ]);
 
   const game = meldGame(meld, [
-    card("8")
+    card("8"),
+    card("9", "quadri")
   ]);
 
   assert.throws(
@@ -319,15 +332,13 @@ test("Non si può aggiungere una carta che rende invalida la scala", () => {
     /consecutiva/
   );
 
-  assert.equal(game.hands.player1.length, 1);
-  assert.equal(game.melds.player2[0].cards.length, 3);
+  assert.equal(game.hands.player1.length, 2);
+  assert.equal(game.melds.player1[0].cards.length, 3);
 });
 
-test("Si può aggiungere un jolly dichiarato a una scala", () => {
+test("Si può aggiungere un jolly dichiarato alla propria scala", () => {
   const meld = scaleMeld([
-    card("4"),
-    card("5"),
-    card("6")
+    card("4"), card("5"), card("6")
   ]);
 
   const game = meldGame(meld, [
@@ -336,7 +347,8 @@ test("Si può aggiungere un jolly dichiarato a una scala", () => {
       rank: "JOKER",
       suit: null,
       joker: true
-    }
+    },
+    card("9", "quadri")
   ]);
 
   const next = addCardsToMeld(
@@ -352,16 +364,14 @@ test("Si può aggiungere un jolly dichiarato a una scala", () => {
     }
   );
 
-  assert.equal(next.hands.player1.length, 0);
-  assert.equal(next.melds.player2[0].hasJoker, true);
-  assert.equal(next.melds.player2[0].cards.length, 4);
+  assert.equal(next.hands.player1.length, 1);
+  assert.equal(next.melds.player1[0].hasJoker, true);
+  assert.equal(next.melds.player1[0].cards.length, 4);
 });
 
-test("L'attacco alla combinazione deve includere la carta obbligatoria", () => {
+test("L'attacco deve includere la carta obbligatoria del pozzo", () => {
   const meld = scaleMeld([
-    card("4"),
-    card("5"),
-    card("6")
+    card("4"), card("5"), card("6")
   ]);
 
   const mandatory = card("7");
@@ -369,7 +379,8 @@ test("L'attacco alla combinazione deve includere la carta obbligatoria", () => {
   const game = {
     ...meldGame(meld, [
       mandatory,
-      card("9", "quadri")
+      card("9", "quadri"),
+      card("10", "quadri")
     ]),
     pendingMandatoryCardId: mandatory.id
   };
@@ -385,22 +396,17 @@ test("L'attacco alla combinazione deve includere la carta obbligatoria", () => {
   );
 });
 
-// ==========================================
-// TEST CREDITO PINNACOLA
-// ==========================================
-
-test("Il credito della pinnacola va al giocatore che la completa", () => {
+test("Il credito della pinnacola va al proprietario che la completa", () => {
   const meld = scaleMeld([
-    card("4"),
-    card("5"),
-    card("6")
+    card("4"), card("5"), card("6")
   ]);
 
   const game = meldGame(meld, [
     card("7"),
     card("8"),
     card("9"),
-    card("10")
+    card("10"),
+    card("J", "quadri")
   ]);
 
   const next = addCardsToMeld(
@@ -415,7 +421,7 @@ test("Il credito della pinnacola va al giocatore che la completa", () => {
     ]
   );
 
-  assert.equal(next.melds.player2[0].isPinnacola, true);
+  assert.equal(next.melds.player1[0].isPinnacola, true);
   assert.equal(next.hasPlayedPinnacola.player1, true);
   assert.equal(next.hasPlayedPinnacola.player2, false);
 });
@@ -432,11 +438,13 @@ test("Si può sostituire un jolly con la carta esatta", () => {
     card("5"),
     jokerCard,
     card("7")
-  ]);
+  ], "player2");
 
-  const game = meldGame(meld, [
-    card("6")
-  ]);
+  const game = meldGame(
+    meld,
+    [card("6")],
+    "player2"
+  );
 
   const next = replaceMeldJoker(
     game,
@@ -446,9 +454,11 @@ test("Si può sostituire un jolly con la carta esatta", () => {
     "6-cuori"
   );
 
-  assert.equal(next.hands.player1.length, 1);
-  assert.equal(next.hands.player1[0].joker, true);
-  assert.equal(next.hands.player1[0].id, "joker-table");
+  assert.equal(next.hands.player1.length, 2);
+  assert.equal(
+    next.hands.player1.some(c => c.id === "joker-table" && c.joker),
+    true
+  );
 
   assert.equal(
     next.melds.player2[0].cards.some(
@@ -457,10 +467,8 @@ test("Si può sostituire un jolly con la carta esatta", () => {
     true
   );
 
-  assert.equal(
-    next.melds.player2[0].hasJoker,
-    false
-  );
+  assert.equal(next.melds.player2[0].hasJoker, false);
+  assert.equal(next.melds.player2[0].owner, "player2");
 });
 
 test("Non si può sostituire un jolly con una carta di seme diverso", () => {
@@ -471,11 +479,13 @@ test("Non si può sostituire un jolly con una carta di seme diverso", () => {
     card("5"),
     jokerCard,
     card("7")
-  ]);
+  ], "player2");
 
-  const game = meldGame(meld, [
-    card("6", "quadri")
-  ]);
+  const game = meldGame(
+    meld,
+    [card("6", "quadri")],
+    "player2"
+  );
 
   assert.throws(
     () => replaceMeldJoker(
@@ -492,3 +502,164 @@ test("Non si può sostituire un jolly con una carta di seme diverso", () => {
   assert.equal(game.melds.player2[0].cards[2].joker, true);
 });
 
+test("La sostituzione del jolly non trasferisce i punti al sostituto", () => {
+  const meld = scaleMeld([
+    card("4"),
+    card("5"),
+    joker("joker-table", "6"),
+    card("7")
+  ], "player2");
+
+  const game = meldGame(
+    meld,
+    [card("6")],
+    "player2"
+  );
+
+  const before = calculateMeldPoints(meld);
+
+  const next = replaceMeldJoker(
+    game,
+    "player1",
+    meld.id,
+    "joker-table",
+    "6-cuori"
+  );
+
+  assert.equal(next.melds.player2[0].owner, "player2");
+  assert.equal(
+    calculateMeldPoints(next.melds.player2[0]),
+    before
+  );
+});
+
+// ==========================================
+// TEST PUNTEGGI
+// ==========================================
+
+test("I valori delle carte sono corretti", () => {
+  assert.equal(calculateHandPoints([
+    card("2"),
+    card("5", "quadri"),
+    card("6", "fiori"),
+    card("10", "picche"),
+    card("J", "quadri"),
+    card("A", "fiori"),
+    joker("score-joker", "3")
+  ]), 80);
+});
+
+test("Una combinazione doppia raddoppia il proprio punteggio", () => {
+  const meld = {
+    ...scaleMeld([
+      card("A"),
+      card("2"),
+      card("3"),
+      card("4"),
+      card("5"),
+      card("6"),
+      card("7")
+    ]),
+    doublesScore: true
+  };
+
+  assert.equal(
+    calculateMeldPoints(meld),
+    110
+  );
+});
+
+test("Il punteggio di fine mano assegna il bonus di 100 a chi chiude", () => {
+  const meld1 = {
+    ...scaleMeld([
+      card("A"),
+      card("2"),
+      card("3")
+    ], "player1"),
+    doublesScore: false
+  };
+
+  const meld2 = {
+    ...scaleMeld([
+      card("4"),
+      card("5"),
+      card("6")
+    ], "player2"),
+    doublesScore: false
+  };
+
+  const game = {
+    ...createInitialGame(),
+    melds: {
+      player1: [meld1],
+      player2: [meld2]
+    },
+    hands: {
+      player1: [],
+      player2: [card("2"), card("3", "quadri")]
+    }
+  };
+
+  const scores = calculateRoundScores(game, "player1");
+
+  assert.equal(scores.player1, 120);
+  assert.equal(scores.player2, 0);
+});
+
+test("Non si può chiudere senza aver calato una pinnacola", () => {
+  const game = {
+    ...createInitialGame(),
+    hands: {
+      player1: [],
+      player2: []
+    },
+    hasPlayedPinnacola: {
+      player1: false,
+      player2: false
+    }
+  };
+
+  assert.throws(
+    () => finishHand(game, "player1"),
+    /pinnacola/
+  );
+});
+
+test("La chiusura assegna il bonus e aggiorna il punteggio", () => {
+  const meld = {
+    ...scaleMeld([
+      card("A"),
+      card("2"),
+      card("3"),
+      card("4"),
+      card("5"),
+      card("6"),
+      card("7")
+    ]),
+    isPinnacola: true,
+    doublesScore: true
+  };
+
+  const game = {
+    ...createInitialGame(),
+    hands: {
+      player1: [],
+      player2: [card("2"), card("3", "quadri")]
+    },
+    melds: {
+      player1: [meld],
+      player2: []
+    },
+    hasPlayedPinnacola: {
+      player1: true,
+      player2: false
+    }
+  };
+
+  const next = finishHand(game, "player1");
+
+  assert.equal(next.scores.player1, 210);
+  assert.equal(next.scores.player2, -10);
+  assert.equal(next.status, "hand_finished");
+  assert.equal(next.lastHandResult.closer, "player1");
+});
