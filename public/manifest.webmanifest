@@ -1,0 +1,11 @@
+{
+  "name": "Pinnacola M&M",
+  "short_name": "Pinnacola",
+  "description": "Gioca a Pinnacola online in due.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#17251f",
+  "theme_color": "#17251f",
+  "orientation": "portrait"
+}
