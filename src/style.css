@@ -8,6 +8,7 @@
   color: #f5f2e9;
   background: #17251f;
   font-synthesis: none;
+  color-scheme: dark;
 }
 
 body {
@@ -17,14 +18,22 @@ body {
   background: radial-gradient(ellipse at top, #294438 0%, #17251f 65%);
 }
 
-button, input { font: inherit; }
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
 
 .app {
   width: 100%;
-  max-width: 520px;
+  max-width: 620px;
   min-height: 100vh;
   margin: 0 auto;
-  padding: 34px 22px 24px;
+  padding: 34px 18px 24px;
   display: flex;
   flex-direction: column;
 }
@@ -63,7 +72,11 @@ h1 {
   letter-spacing: -2px;
 }
 
-.subtitle { color: #c1cbbf; font-size: 14px; margin-top: 12px; }
+.subtitle {
+  color: #c1cbbf;
+  font-size: 14px;
+  margin-top: 12px;
+}
 
 .status {
   display: inline-flex;
@@ -77,8 +90,16 @@ h1 {
   font-size: 11px;
 }
 
-.dot { width: 7px; height: 7px; border-radius: 50%; background: #d3a56d; }
-.dot.online { background: #76c995; }
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d3a56d;
+}
+
+.dot.online {
+  background: #76c995;
+}
 
 .game-card {
   padding: 28px 22px;
@@ -88,7 +109,10 @@ h1 {
   text-align: center;
 }
 
-.card-icon { color: #e4ce9b; font-size: 32px; }
+.card-icon {
+  color: #e4ce9b;
+  font-size: 32px;
+}
 
 h2 {
   margin: 12px 0 10px;
@@ -99,7 +123,7 @@ h2 {
 
 .game-card p {
   margin: 0 auto 24px;
-  max-width: 320px;
+  max-width: 420px;
   color: #c1cbbf;
   font-size: 13px;
   line-height: 1.6;
@@ -118,7 +142,10 @@ h2 {
   cursor: pointer;
 }
 
-.game-card button:disabled { opacity: 0.55; cursor: not-allowed; }
+.game-card button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 .game-card button.secondary {
   border: 1px solid #718477;
@@ -137,7 +164,10 @@ h2 {
   text-align: left;
 }
 
-.game-card form { text-align: left; }
+.game-card form {
+  text-align: left;
+}
+
 .game-card label {
   display: block;
   margin: 16px 0 7px;
@@ -145,20 +175,32 @@ h2 {
   font-size: 12px;
 }
 
-.game-card input {
+.game-card input,
+.game-card select {
   width: 100%;
   min-height: 48px;
   padding: 12px 14px;
   border: 1px solid #718477;
   border-radius: 10px;
   outline: none;
-  background: rgba(0,0,0,.15);
+  background: rgba(0, 0, 0, 0.15);
   color: #fff;
 }
 
-.game-card input:focus { border-color: #d8c18d; }
-.game-card input::placeholder { color: #9eac9f; }
-.room-code-input, .room-code { letter-spacing: 5px; font-weight: 800; }
+.game-card input:focus,
+.game-card select:focus {
+  border-color: #d8c18d;
+}
+
+.game-card input::placeholder {
+  color: #9eac9f;
+}
+
+.room-code-input,
+.room-code {
+  letter-spacing: 5px;
+  font-weight: 800;
+}
 
 .room-code {
   margin: 20px 0;
@@ -184,15 +226,318 @@ h2 {
   font-size: 13px;
 }
 
-.player-row strong { color: #d8c18d; font-size: 11px; }
-.room-status { margin-top: 18px; color: #b9c9b9; font-size: 12px; line-height: 1.5; }
+.player-row strong {
+  color: #d8c18d;
+  font-size: 11px;
+}
+
+.room-status {
+  margin-top: 18px;
+  color: #b9c9b9;
+  font-size: 12px;
+  line-height: 1.5;
+}
 
 .game-card small {
   display: block;
-  margin-top: 18px;
+  margin-top: 8px;
   color: #aab8aa;
   font-size: 10px;
   line-height: 1.5;
+}
+
+/* TAVOLO DI GIOCO */
+
+.table-card {
+  text-align: left;
+  padding: 22px 14px;
+}
+
+.table-card > h2 {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 22px;
+}
+
+.game-score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.game-score > div {
+  min-width: 0;
+  padding: 14px 10px;
+  border: 1px solid #657766;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.12);
+  text-align: center;
+}
+
+.game-score strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #e8d5a5;
+  font-size: 13px;
+}
+
+.game-score span {
+  display: block;
+  margin-top: 7px;
+  color: #c1cbbf;
+  font-size: 12px;
+}
+
+.turn-indicator {
+  margin: 16px 0;
+  padding: 13px;
+  border: 1px solid #9a855a;
+  border-radius: 10px;
+  background: rgba(216, 193, 141, 0.10);
+  color: #e8d5a5;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.pile-area {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.pile-box {
+  min-width: 0;
+  min-height: 150px;
+  padding: 13px 8px;
+  border: 1px solid #52675a;
+  border-radius: 13px;
+  background: rgba(0, 0, 0, 0.13);
+  text-align: center;
+}
+
+.pile-box > strong {
+  display: block;
+  min-height: 30px;
+  color: #d5dfd4;
+  font-size: 11px;
+}
+
+.card-back,
+.discard-stack {
+  width: 62px;
+  height: 88px;
+  margin: 8px auto;
+  display: grid;
+  place-items: center;
+  border: 2px solid #d8c18d;
+  border-radius: 8px;
+  background: #294438;
+  color: #e8d5a5;
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 2px 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.discard-stack {
+  border-color: #e5dfcf;
+  background: #f5f2e9;
+  color: #202820;
+  font-family: Arial, sans-serif;
+  font-size: 21px;
+}
+
+.pile-box small {
+  margin-top: 4px;
+}
+
+.pile-box button {
+  min-height: 38px;
+  padding: 9px;
+  font-size: 12px;
+}
+
+.discard-options {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #657766;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.discard-options > strong {
+  display: block;
+  color: #e8d5a5;
+  font-size: 13px;
+}
+
+.discard-options p {
+  margin: 8px 0 12px;
+  font-size: 11px;
+}
+
+.discard-options button {
+  min-height: 40px;
+  padding: 9px;
+  font-size: 11px;
+}
+
+.opponent-info {
+  margin: 16px 0;
+  padding: 12px;
+  border-radius: 9px;
+  background: rgba(216, 193, 141, 0.09);
+  color: #d5dfd4;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* COMBINAZIONI */
+
+.meld-area {
+  margin-top: 22px;
+}
+
+.meld-area h3,
+.hand-area h3 {
+  margin: 22px 0 12px;
+  color: #e8d5a5;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.meld-area > p {
+  margin: 0 0 14px;
+  font-size: 12px;
+}
+
+.meld-box {
+  margin: 10px 0;
+  padding: 13px;
+  border: 1px solid #52675a;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.meld-box > strong {
+  display: block;
+  color: #e8d5a5;
+  font-size: 12px;
+}
+
+.meld-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+
+.meld-cards span {
+  min-width: 34px;
+  padding: 8px 7px;
+  border: 1px solid #d9d3c4;
+  border-radius: 6px;
+  background: #f5f2e9;
+  color: #202820;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.meld-box button {
+  min-height: 40px;
+  padding: 9px;
+  font-size: 11px;
+}
+
+/* MANO DEL GIOCATORE */
+
+.hand-area {
+  margin-top: 24px;
+  padding: 14px 10px;
+  border: 1px solid #9a855a;
+  border-radius: 14px;
+  background: rgba(216, 193, 141, 0.07);
+}
+
+.hand-area h3 {
+  margin-top: 4px;
+  text-align: center;
+}
+
+.hand-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.game-card button.playing-card {
+  position: relative;
+  width: 55px;
+  min-width: 55px;
+  min-height: 78px;
+  height: auto;
+  padding: 9px 3px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #e6dfce;
+  border-radius: 8px;
+  background: #f5f2e9;
+  box-shadow: 1px 3px 5px rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.game-card button.playing-card:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.game-card button.playing-card.selected {
+  transform: translateY(-8px);
+  border: 2px solid #d8b45f;
+  box-shadow: 0 0 0 2px rgba(216, 180, 95, 0.2);
+}
+
+.game-card button.playing-card.mandatory {
+  outline: 2px dashed #d8b45f;
+  outline-offset: 2px;
+}
+
+.game-card button.playing-card small {
+  margin: 0;
+  color: #8c5c22;
+  font-size: 7px;
+  font-weight: 800;
+}
+
+.selection-count {
+  margin: 12px 0;
+  color: #d8c18d;
+  text-align: center;
+  font-size: 12px;
+}
+
+.hand-area select {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.hand-area button {
+  margin-top: 8px;
 }
 
 .message {
@@ -215,6 +560,48 @@ footer {
   letter-spacing: 2px;
 }
 
+/* SCHERMI PICCOLI */
+
+@media (max-width: 380px) {
+  .app {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .table-card {
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .game-card button.playing-card {
+    width: 49px;
+    min-width: 49px;
+    min-height: 72px;
+    font-size: 12px;
+  }
+
+  .hand-cards {
+    gap: 6px;
+  }
+
+  .pile-area {
+    gap: 8px;
+  }
+}
+
+@media (min-width: 700px) {
+  .table-card {
+    padding: 26px;
+  }
+
+  .hand-cards {
+    gap: 10px;
+  }
+}
+
 @media (max-height: 700px) {
-  .welcome { padding-top: 24px; padding-bottom: 20px; }
+  .welcome {
+    padding-top: 24px;
+    padding-bottom: 20px;
+  }
 }
