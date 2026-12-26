@@ -24,7 +24,6 @@ function makeToken() {
 
 function cardLabel(card) {
   if (card.joker) return "JOLLY";
-
   return `${card.rank}${SUIT_SYMBOLS[card.suit] || ""}`;
 }
 
@@ -109,6 +108,9 @@ export default function App() {
     setRoom(data);
     setCode(data.code);
     setMode("room");
+
+    // CORREZIONE: recupera la revisione della stanza.
+    setRevision(Number(data.revision));
 
     return data;
   }
