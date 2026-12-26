@@ -1,6 +1,6 @@
 
 import React from "react";
-import { supabase } from "./main.jsx";
+import { supabase } from "./supabase.js";
 
 export default function App() {
   const connected = Boolean(supabase);
