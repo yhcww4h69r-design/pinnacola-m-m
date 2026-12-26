@@ -522,3 +522,88 @@ export function createMeld(cards, type, owner) {
 }
 
  
+// ==========================================
+// CALARE UNA COMBINAZIONE SUL TAVOLO
+// ==========================================
+
+export function layMeld(game, player, cardIds, type) {
+  checkTurn(game, player);
+
+  if (game.phase !== "play") {
+    throw new Error("Devi prima pescare una carta.");
+  }
+
+  if (!Array.isArray(cardIds) || cardIds.length < 3) {
+    throw new Error("Seleziona almeno 3 carte.");
+  }
+
+  if (new Set(cardIds).size !== cardIds.length) {
+    throw new Error("Hai selezionato una carta più di una volta.");
+  }
+
+  const hand = [...game.hands[player]];
+
+  // Recupera le carte selezionate dalla mano.
+  const selectedCards = cardIds.map(id => {
+    const card = hand.find(item => item.id === id);
+
+    if (!card) {
+      throw new Error(
+        "Una delle carte selezionate non è nella tua mano."
+      );
+    }
+
+    return card;
+  });
+
+  // Se hai raccolto dal pozzo, devi giocare
+  // proprio la carta che hai scelto.
+  if (
+    game.pendingMandatoryCardId &&
+    !cardIds.includes(game.pendingMandatoryCardId)
+  ) {
+    throw new Error(
+      "Devi includere nella combinazione la carta scelta dal pozzo."
+    );
+  }
+
+  // Verifica la validità della combinazione.
+  const meld = createMeld(selectedCards, type, player);
+
+  // Rimuove dalla mano tutte le carte calate.
+  const remainingHand = hand.filter(
+    card => !cardIds.includes(card.id)
+  );
+
+  return {
+    ...game,
+
+    hands: {
+      ...game.hands,
+      [player]: remainingHand
+    },
+
+    melds: {
+      ...game.melds,
+      [player]: [
+        ...game.melds[player],
+        meld
+      ]
+    },
+
+    hasPlayedPinnacola: {
+      ...game.hasPlayedPinnacola,
+      [player]:
+        game.hasPlayedPinnacola[player] ||
+        meld.isPinnacola
+    },
+
+    pendingMandatoryCardId:
+      game.pendingMandatoryCardId &&
+      cardIds.includes(game.pendingMandatoryCardId)
+        ? null
+        : game.pendingMandatoryCardId
+  };
+}
+
+ 
