@@ -327,7 +327,7 @@ test("Si può aggiungere un jolly dichiarato a una scala", () => {
   const meld = scaleMeld([
     card("4"),
     card("5"),
-    card("7")
+    card("6")
   ]);
 
   const game = meldGame(meld, [
@@ -346,7 +346,7 @@ test("Si può aggiungere un jolly dichiarato a una scala", () => {
     ["joker-hand"],
     {
       "joker-hand": {
-        rank: "6",
+        rank: "7",
         suit: "cuori"
       }
     }
@@ -383,6 +383,41 @@ test("L'attacco alla combinazione deve includere la carta obbligatoria", () => {
     ),
     /carta scelta dal pozzo/
   );
+});
+
+// ==========================================
+// TEST CREDITO PINNACOLA
+// ==========================================
+
+test("Il credito della pinnacola va al giocatore che la completa", () => {
+  const meld = scaleMeld([
+    card("4"),
+    card("5"),
+    card("6")
+  ]);
+
+  const game = meldGame(meld, [
+    card("7"),
+    card("8"),
+    card("9"),
+    card("10")
+  ]);
+
+  const next = addCardsToMeld(
+    game,
+    "player1",
+    meld.id,
+    [
+      "7-cuori",
+      "8-cuori",
+      "9-cuori",
+      "10-cuori"
+    ]
+  );
+
+  assert.equal(next.melds.player2[0].isPinnacola, true);
+  assert.equal(next.hasPlayedPinnacola.player1, true);
+  assert.equal(next.hasPlayedPinnacola.player2, false);
 });
 
 // ==========================================
