@@ -33,9 +33,8 @@ function cardColor(card) {
     : "#202820";
 }
 
-// Ordina per seme e poi per valore crescente.
-// I jolly vengono sempre collocati alla fine.
-function sortHand(cards) {
+// Ordinamento per seme e poi per valore crescente.
+function sortHandBySuit(cards) {
   const rankOrder = Object.fromEntries(
     RANKS.map((rank, index) => [rank, index])
   );
@@ -55,6 +54,30 @@ function sortHand(cards) {
     if (suitDifference !== 0) return suitDifference;
 
     return (rankOrder[a.rank] ?? 99) - (rankOrder[b.rank] ?? 99);
+  });
+}
+
+// Ordinamento per valore crescente e poi per seme.
+function sortHandByNumber(cards) {
+  const rankOrder = Object.fromEntries(
+    RANKS.map((rank, index) => [rank, index])
+  );
+
+  const suitOrder = Object.fromEntries(
+    SUITS.map((suit, index) => [suit, index])
+  );
+
+  return [...cards].sort((a, b) => {
+    if (a.joker && b.joker) return 0;
+    if (a.joker) return 1;
+    if (b.joker) return -1;
+
+    const rankDifference =
+      (rankOrder[a.rank] ?? 99) - (rankOrder[b.rank] ?? 99);
+
+    if (rankDifference !== 0) return rankDifference;
+
+    return (suitOrder[a.suit] ?? 99) - (suitOrder[b.suit] ?? 99);
   });
 }
 
@@ -118,7 +141,7 @@ export default function App() {
   const [meldType, setMeldType] = useState("scale");
   const [discardIndex, setDiscardIndex] = useState(null);
 
-  const [handSorted, setHandSorted] = useState(false);
+  const [handSortMode, setHandSortMode] = useState("original");
 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -536,9 +559,11 @@ export default function App() {
 
   const displayedHand =
     game
-      ? handSorted
-        ? sortHand(game.hand)
-        : game.hand
+      ? handSortMode === "suit"
+        ? sortHandBySuit(game.hand)
+        : handSortMode === "number"
+          ? sortHandByNumber(game.hand)
+          : game.hand
       : [];
 
   return (
@@ -860,14 +885,33 @@ export default function App() {
           <div className="hand-area">
             <h3>La tua mano ({game.hand.length} carte)</h3>
 
-            <button
-              className="secondary"
-              onClick={() => setHandSorted(previous => !previous)}
-            >
-              {handSorted
-                ? "Ripristina ordine originale"
-                : "Ordina carte per seme ↑"}
-            </button>
+            <div className="hand-sort-buttons">
+              <button
+                className="secondary"
+                onClick={() =>
+                  setHandSortMode(previous =>
+                    previous === "suit" ? "original" : "suit"
+                  )
+                }
+              >
+                {handSortMode === "suit"
+                  ? "Ripristina ordine"
+                  : "Ordina per seme ↑"}
+              </button>
+
+              <button
+                className="secondary"
+                onClick={() =>
+                  setHandSortMode(previous =>
+                    previous === "number" ? "original" : "number"
+                  )
+                }
+              >
+                {handSortMode === "number"
+                  ? "Ripristina ordine"
+                  : "Ordina per numero ↑"}
+              </button>
+            </div>
 
             <div className="hand-cards">
               {displayedHand.map(card => {
