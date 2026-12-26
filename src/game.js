@@ -81,8 +81,6 @@ export function createInitialGame() {
 
     discardPile: [firstDiscard],
 
-    // Identifica in modo permanente la prima carta
-    // scoperta all'inizio della partita.
     initialDiscardCardId: firstDiscard.id,
 
     currentPlayer: "player1",
@@ -197,8 +195,6 @@ export function drawFromDiscard(
   const takenCards = pile.slice(index);
   const selectedCard = pile[index];
 
-  // Solo la carta scoperta all'inizio della partita
-  // può essere presa senza obbligo di calarla.
   const isInitialCard =
     selectedCard.id === game.initialDiscardCardId;
 
@@ -454,9 +450,6 @@ export function validateScale(cards) {
       };
     }
 
-    // Nelle scale normali non possono esserci
-    // due carte che rappresentano lo stesso valore.
-
     if (new Set(positions).size !== positions.length) {
       return {
         valid: false,
@@ -661,9 +654,6 @@ export function layMeld(
     return { ...card };
   });
 
-  // La carta obbligatoria raccolta dal pozzo
-  // deve essere inclusa nella combinazione.
-
   if (
     game.pendingMandatoryCardId &&
     !cardIds.includes(game.pendingMandatoryCardId)
@@ -705,6 +695,278 @@ export function layMeld(
     pendingMandatoryCardId:
       game.pendingMandatoryCardId &&
       cardIds.includes(game.pendingMandatoryCardId)
+        ? null
+        : game.pendingMandatoryCardId
+  };
+}
+
+// ==========================================
+// AGGIUNGERE CARTE A UNA COMBINAZIONE ESISTENTE
+// ==========================================
+
+export function addCardsToMeld(
+  game,
+  player,
+  meldId,
+  cardIds,
+  jokerRepresentations = {}
+) {
+  checkTurn(game, player);
+
+  if (game.phase !== "play") {
+    throw new Error("Devi prima pescare una carta.");
+  }
+
+  if (!Array.isArray(cardIds) || cardIds.length === 0) {
+    throw new Error("Seleziona almeno una carta da aggiungere.");
+  }
+
+  if (new Set(cardIds).size !== cardIds.length) {
+    throw new Error("Hai selezionato una carta più di una volta.");
+  }
+
+  const ownerKey = Object.keys(game.melds).find(key =>
+    game.melds[key].some(meld => meld.id === meldId)
+  );
+
+  if (!ownerKey) {
+    throw new Error("La combinazione selezionata non esiste.");
+  }
+
+  const existingMeld = game.melds[ownerKey].find(
+    meld => meld.id === meldId
+  );
+
+  const hand = [...game.hands[player]];
+
+  const addedCards = cardIds.map(id => {
+    const card = hand.find(item => item.id === id);
+
+    if (!card) {
+      throw new Error(
+        "Una delle carte selezionate non è nella tua mano."
+      );
+    }
+
+    if (!card.joker) {
+      return { ...card };
+    }
+
+    const representation = jokerRepresentations[id];
+
+    if (!representation) {
+      throw new Error(
+        "Devi dichiarare quale carta rappresenta ogni jolly."
+      );
+    }
+
+    return {
+      ...card,
+      represents: {
+        rank: representation.rank,
+        suit: representation.suit
+      }
+    };
+  });
+
+  if (
+    game.pendingMandatoryCardId &&
+    !cardIds.includes(game.pendingMandatoryCardId)
+  ) {
+    throw new Error(
+      "Devi giocare la carta scelta dal pozzo."
+    );
+  }
+
+  const combinedCards = [
+    ...existingMeld.cards,
+    ...addedCards
+  ];
+
+  const validation = validateMeld(
+    combinedCards,
+    existingMeld.type
+  );
+
+  if (!validation.valid) {
+    throw new Error(validation.reason);
+  }
+
+  const updatedMeld = {
+    ...existingMeld,
+    cards: combinedCards,
+    hasJoker: validation.hasJoker,
+    isPinnacola: validation.isPinnacola || false,
+    isPinnacolone: validation.isPinnacolone || false,
+    doublesScore: validation.doublesScore
+  };
+
+  const remainingHand = hand.filter(
+    card => !cardIds.includes(card.id)
+  );
+
+  return {
+    ...game,
+
+    hands: {
+      ...game.hands,
+      [player]: remainingHand
+    },
+
+    melds: {
+      ...game.melds,
+      [ownerKey]: game.melds[ownerKey].map(meld =>
+        meld.id === meldId ? updatedMeld : meld
+      )
+    },
+
+    hasPlayedPinnacola: {
+      ...game.hasPlayedPinnacola,
+      [ownerKey]:
+        game.hasPlayedPinnacola[ownerKey] ||
+        updatedMeld.isPinnacola
+    },
+
+    pendingMandatoryCardId:
+      game.pendingMandatoryCardId &&
+      cardIds.includes(game.pendingMandatoryCardId)
+        ? null
+        : game.pendingMandatoryCardId
+  };
+}
+
+// ==========================================
+// SOSTITUZIONE DI UN JOLLY GIA' CALATO
+// ==========================================
+
+export function replaceMeldJoker(
+  game,
+  player,
+  meldId,
+  jokerId,
+  naturalCardId
+) {
+  checkTurn(game, player);
+
+  if (game.phase !== "play") {
+    throw new Error("Devi prima pescare una carta.");
+  }
+
+  const ownerKey = Object.keys(game.melds).find(key =>
+    game.melds[key].some(meld => meld.id === meldId)
+  );
+
+  if (!ownerKey) {
+    throw new Error("La combinazione selezionata non esiste.");
+  }
+
+  const meld = game.melds[ownerKey].find(
+    item => item.id === meldId
+  );
+
+  const jokerIndex = meld.cards.findIndex(
+    card => card.id === jokerId && card.joker
+  );
+
+  if (jokerIndex === -1) {
+    throw new Error(
+      "Il jolly indicato non è presente nella combinazione."
+    );
+  }
+
+  const jokerCard = meld.cards[jokerIndex];
+  const represented = jokerCard.represents;
+
+  if (!represented) {
+    throw new Error(
+      "Il jolly calato non ha una carta dichiarata."
+    );
+  }
+
+  const hand = [...game.hands[player]];
+
+  const naturalIndex = hand.findIndex(
+    card => card.id === naturalCardId
+  );
+
+  if (naturalIndex === -1) {
+    throw new Error(
+      "La carta naturale non è nella tua mano."
+    );
+  }
+
+  const naturalCard = hand[naturalIndex];
+
+  if (
+    naturalCard.joker ||
+    naturalCard.rank !== represented.rank ||
+    naturalCard.suit !== represented.suit
+  ) {
+    throw new Error(
+      "Puoi sostituire il jolly solo con la carta naturale esatta che rappresenta."
+    );
+  }
+
+  const updatedCards = [...meld.cards];
+
+  updatedCards[jokerIndex] = { ...naturalCard };
+
+  const validation = validateMeld(
+    updatedCards,
+    meld.type
+  );
+
+  if (!validation.valid) {
+    throw new Error(validation.reason);
+  }
+
+  const updatedMeld = {
+    ...meld,
+    cards: updatedCards,
+    hasJoker: validation.hasJoker,
+    isPinnacola: validation.isPinnacola || false,
+    isPinnacolone: validation.isPinnacolone || false,
+    doublesScore: validation.doublesScore
+  };
+
+  const remainingHand = hand.filter(
+    card => card.id !== naturalCardId
+  );
+
+  // Il jolly recuperato torna in mano senza la vecchia dichiarazione.
+  // Potrà essere riutilizzato immediatamente o in seguito.
+
+  remainingHand.push({
+    id: jokerCard.id,
+    rank: "JOKER",
+    suit: null,
+    joker: true
+  });
+
+  return {
+    ...game,
+
+    hands: {
+      ...game.hands,
+      [player]: remainingHand
+    },
+
+    melds: {
+      ...game.melds,
+      [ownerKey]: game.melds[ownerKey].map(item =>
+        item.id === meldId ? updatedMeld : item
+      )
+    },
+
+    hasPlayedPinnacola: {
+      ...game.hasPlayedPinnacola,
+      [ownerKey]:
+        game.hasPlayedPinnacola[ownerKey] ||
+        updatedMeld.isPinnacola
+    },
+
+    pendingMandatoryCardId:
+      game.pendingMandatoryCardId === naturalCardId
         ? null
         : game.pendingMandatoryCardId
   };
