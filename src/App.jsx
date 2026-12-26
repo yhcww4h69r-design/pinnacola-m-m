@@ -33,6 +33,31 @@ function cardColor(card) {
     : "#202820";
 }
 
+// Ordina per seme e poi per valore crescente.
+// I jolly vengono sempre collocati alla fine.
+function sortHand(cards) {
+  const rankOrder = Object.fromEntries(
+    RANKS.map((rank, index) => [rank, index])
+  );
+
+  const suitOrder = Object.fromEntries(
+    SUITS.map((suit, index) => [suit, index])
+  );
+
+  return [...cards].sort((a, b) => {
+    if (a.joker && b.joker) return 0;
+    if (a.joker) return 1;
+    if (b.joker) return -1;
+
+    const suitDifference =
+      (suitOrder[a.suit] ?? 99) - (suitOrder[b.suit] ?? 99);
+
+    if (suitDifference !== 0) return suitDifference;
+
+    return (rankOrder[a.rank] ?? 99) - (rankOrder[b.rank] ?? 99);
+  });
+}
+
 function getSession() {
   try {
     return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
@@ -93,12 +118,12 @@ export default function App() {
   const [meldType, setMeldType] = useState("scale");
   const [discardIndex, setDiscardIndex] = useState(null);
 
+  const [handSorted, setHandSorted] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [copied, setCopied] = useState(false);
 
-  // Evita che il controllo automatico si sovrapponga
-  // a un altro controllo o a un'azione del giocatore.
   const pollingRef = useRef(false);
   const busyRef = useRef(false);
 
@@ -255,9 +280,7 @@ export default function App() {
     };
   }, [room?.code]);
 
-  // SINCRONIZZAZIONE AUTOMATICA DI SICUREZZA
-  // Controlla il database ogni 2 secondi.
-  // Funziona anche se Realtime non invia notifiche.
+  // SINCRONIZZAZIONE AUTOMATICA OGNI 2 SECONDI
   useEffect(() => {
     if (!supabase || !room?.code) return undefined;
 
@@ -281,8 +304,6 @@ export default function App() {
         await loadRoom(roomCode, session.token);
         await refreshGame(roomCode, session.token);
       } catch (error) {
-        // Gli errori temporanei del controllo automatico
-        // non interrompono la partita né mostrano avvisi continui.
         console.error("Controllo automatico:", error);
       } finally {
         pollingRef.current = false;
@@ -512,6 +533,13 @@ export default function App() {
       : room?.host_name;
 
   const selectedCount = selectedCards.length;
+
+  const displayedHand =
+    game
+      ? handSorted
+        ? sortHand(game.hand)
+        : game.hand
+      : [];
 
   return (
     <main className="app">
@@ -832,8 +860,17 @@ export default function App() {
           <div className="hand-area">
             <h3>La tua mano ({game.hand.length} carte)</h3>
 
+            <button
+              className="secondary"
+              onClick={() => setHandSorted(previous => !previous)}
+            >
+              {handSorted
+                ? "Ripristina ordine originale"
+                : "Ordina carte per seme ↑"}
+            </button>
+
             <div className="hand-cards">
-              {game.hand.map(card => {
+              {displayedHand.map(card => {
                 const selected = selectedCards.includes(card.id);
                 const mandatory =
                   game.pendingMandatoryCardId === card.id;
@@ -917,4 +954,3 @@ export default function App() {
     </main>
   );
 }
-
