@@ -82,6 +82,8 @@ export function createInitialGame() {
     initialDiscardCardId: firstDiscard.id,
 
     currentPlayer: "player1",
+    startingPlayer: "player1",
+    handNumber: 1,
     turn: 1,
     phase: "draw",
 
@@ -103,6 +105,61 @@ export function createInitialGame() {
     },
 
     lastHandResult: null,
+    winner: null
+  };
+}
+
+// ==========================================
+// INIZIO MANO SUCCESSIVA
+// ==========================================
+
+export function startNextHand(game) {
+  if (!game || game.status !== "hand_finished") {
+    throw new Error("Non è possibile iniziare una nuova mano adesso.");
+  }
+
+  const startingPlayer = OTHER_PLAYER[
+    game.startingPlayer || "player1"
+  ];
+
+  const deck = shuffleDeck(createDeck());
+  const player1 = deck.splice(0, 13);
+  const player2 = deck.splice(0, 13);
+  const firstDiscard = deck.pop();
+
+  return {
+    ...game,
+
+    status: "playing",
+
+    hands: {
+      player1,
+      player2
+    },
+
+    stock: deck,
+    discardPile: [firstDiscard],
+    initialDiscardCardId: firstDiscard.id,
+
+    currentPlayer: startingPlayer,
+    startingPlayer,
+    handNumber: (game.handNumber || 1) + 1,
+    turn: 1,
+    phase: "draw",
+
+    pendingMandatoryCardId: null,
+
+    melds: {
+      player1: [],
+      player2: []
+    },
+
+    hasPlayedPinnacola: {
+      player1: false,
+      player2: false
+    },
+
+    lastHandResult: game.lastHandResult,
     winner: null
   };
 }
@@ -1092,3 +1149,4 @@ export function replaceMeldJoker(
         : game.pendingMandatoryCardId
   };
 }
+
