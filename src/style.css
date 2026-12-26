@@ -14,13 +14,10 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at top, #294438 0%, #17251f 65%);
+  background: radial-gradient(ellipse at top, #294438 0%, #17251f 65%);
 }
 
-button {
-  font: inherit;
-}
+button, input { font: inherit; }
 
 .app {
   width: 100%;
@@ -41,7 +38,7 @@ button {
 
 .welcome {
   text-align: center;
-  padding: 48px 0 34px;
+  padding: 42px 0 30px;
 }
 
 .logo {
@@ -66,11 +63,7 @@ h1 {
   letter-spacing: -2px;
 }
 
-.subtitle {
-  color: #c1cbbf;
-  font-size: 14px;
-  margin-top: 12px;
-}
+.subtitle { color: #c1cbbf; font-size: 14px; margin-top: 12px; }
 
 .status {
   display: inline-flex;
@@ -84,29 +77,18 @@ h1 {
   font-size: 11px;
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #d3a56d;
-}
-
-.dot.online {
-  background: #76c995;
-}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #d3a56d; }
+.dot.online { background: #76c995; }
 
 .game-card {
-  padding: 30px 22px;
+  padding: 28px 22px;
   border: 1px solid #506354;
   border-radius: 22px;
   background: rgba(245, 242, 233, 0.06);
   text-align: center;
 }
 
-.card-icon {
-  color: #e4ce9b;
-  font-size: 32px;
-}
+.card-icon { color: #e4ce9b; font-size: 32px; }
 
 h2 {
   margin: 12px 0 10px;
@@ -117,7 +99,7 @@ h2 {
 
 .game-card p {
   margin: 0 auto 24px;
-  max-width: 300px;
+  max-width: 320px;
   color: #c1cbbf;
   font-size: 13px;
   line-height: 1.6;
@@ -125,18 +107,18 @@ h2 {
 
 .game-card button {
   width: 100%;
-  padding: 15px;
+  min-height: 48px;
+  padding: 14px;
   margin-top: 10px;
   border: 0;
   border-radius: 12px;
   background: #d8c18d;
   color: #17251f;
   font-weight: 700;
+  cursor: pointer;
 }
 
-.game-card button:disabled {
-  opacity: 0.55;
-}
+.game-card button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .game-card button.secondary {
   border: 1px solid #718477;
@@ -144,12 +126,84 @@ h2 {
   color: #f5f2e9;
 }
 
+.game-card button.back-button {
+  width: auto;
+  min-height: 0;
+  display: block;
+  padding: 4px 0;
+  margin: 0 0 18px;
+  background: transparent;
+  color: #d8c18d;
+  text-align: left;
+}
+
+.game-card form { text-align: left; }
+.game-card label {
+  display: block;
+  margin: 16px 0 7px;
+  color: #d5dfd4;
+  font-size: 12px;
+}
+
+.game-card input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #718477;
+  border-radius: 10px;
+  outline: none;
+  background: rgba(0,0,0,.15);
+  color: #fff;
+}
+
+.game-card input:focus { border-color: #d8c18d; }
+.game-card input::placeholder { color: #9eac9f; }
+.room-code-input, .room-code { letter-spacing: 5px; font-weight: 800; }
+
+.room-code {
+  margin: 20px 0;
+  padding: 18px 10px;
+  border: 1px dashed #d8c18d;
+  border-radius: 12px;
+  color: #e8d5a5;
+  font-size: 28px;
+}
+
+.players {
+  margin-top: 24px;
+  border-top: 1px solid #506354;
+}
+
+.player-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid #506354;
+  text-align: left;
+  font-size: 13px;
+}
+
+.player-row strong { color: #d8c18d; font-size: 11px; }
+.room-status { margin-top: 18px; color: #b9c9b9; font-size: 12px; line-height: 1.5; }
+
 .game-card small {
   display: block;
   margin-top: 18px;
   color: #aab8aa;
   font-size: 10px;
   line-height: 1.5;
+}
+
+.message {
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px solid #a96d60;
+  border-radius: 10px;
+  color: #f0c2b8;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 footer {
@@ -162,8 +216,5 @@ footer {
 }
 
 @media (max-height: 700px) {
-  .welcome {
-    padding-top: 28px;
-    padding-bottom: 24px;
-  }
+  .welcome { padding-top: 24px; padding-bottom: 20px; }
 }
