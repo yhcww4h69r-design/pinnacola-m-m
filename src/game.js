@@ -268,12 +268,191 @@ export function drawFromDiscard(
 
     phase: "play",
 
+// ==========================================
+// PESCA DAL POZZO
+// ==========================================
+
+function canFormMeldWithCard(cards) {
+  const jokerIndexes = [];
+
+  cards.forEach((card, index) => {
+    if (card.joker) {
+      jokerIndexes.push(index);
+    }
+  });
+
+  // Tre jolly possono sempre formare una combinazione valida.
+  if (jokerIndexes.length === 3) {
+    return true;
+  }
+
+  function tryRepresentations(position, testCards) {
+    if (position === jokerIndexes.length) {
+      return (
+        validateMeld(testCards, "scale").valid ||
+        validateMeld(testCards, "set").valid
+      );
+    }
+
+    const cardIndex = jokerIndexes[position];
+    const joker = testCards[cardIndex];
+
+    for (const suit of SUITS) {
+      for (const rank of RANKS) {
+        const updatedCards = [...testCards];
+
+        updatedCards[cardIndex] = {
+          ...joker,
+          represents: { rank, suit }
+        };
+
+        if (
+          tryRepresentations(
+            position + 1,
+            updatedCards
+          )
+        ) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  return tryRepresentations(0, [...cards]);
+}
+
+function canAddDiscardCardToMeld(card, meld) {
+  const meldType =
+    meld.type === "scale" ? "scale" : "set";
+
+  if (!card.joker) {
+    return validateMeld(
+      [...meld.cards, card],
+      meldType
+    ).valid;
+  }
+
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      const representedJoker = {
+        ...card,
+        represents: { rank, suit }
+      };
+
+      if (
+        validateMeld(
+          [...meld.cards, representedJoker],
+          meldType
+        ).valid
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+function canUseDiscardCard(game, player, card) {
+  const ownMelds = game.melds?.[player] || [];
+
+  // Controlla se la carta può essere aggiunta
+  // a una combinazione già calata dal giocatore.
+  for (const meld of ownMelds) {
+    if (canAddDiscardCardToMeld(card, meld)) {
+      return true;
+    }
+  }
+
+  // Controlla se può formare una nuova combinazione
+  // insieme a due carte già presenti nella mano.
+  const hand = game.hands[player] || [];
+
+  for (let i = 0; i < hand.length; i++) {
+    for (let j = i + 1; j < hand.length; j++) {
+      if (
+        canFormMeldWithCard([
+          card,
+          hand[i],
+          hand[j]
+        ])
+      ) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+export function drawFromDiscard(
+  game,
+  player,
+  cardIndex = null
+) {
+  checkTurn(game, player);
+
+  if (game.phase !== "draw") {
+    throw new Error("Hai già pescato in questo turno.");
+  }
+
+  const pile = [...game.discardPile];
+
+  if (pile.length === 0) {
+    throw new Error("Il pozzo degli scarti è vuoto.");
+  }
+
+  const index =
+    cardIndex === null ? pile.length - 1 : cardIndex;
+
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= pile.length
+  ) {
+    throw new Error("Posizione della carta non valida.");
+  }
+
+  const selectedCard = pile[index];
+
+  // La carta scelta deve poter essere utilizzata
+  // in una combinazione valida.
+  if (!canUseDiscardCard(game, player, selectedCard)) {
+    throw new Error(
+      "Non puoi prendere questa carta: non puoi aggiungerla a una tua combinazione né formare una nuova combinazione valida con le carte in mano."
+    );
+  }
+
+  // Prende la carta selezionata e tutte quelle
+  // che si trovano sopra di essa nel pozzo.
+  const takenCards = pile.slice(index);
+
+  const isInitialCard =
+    selectedCard.id === game.initialDiscardCardId;
+
+  return {
+    ...game,
+
+    // Restano nel pozzo soltanto le carte sottostanti.
+    discardPile: pile.slice(0, index),
+
+    hands: {
+      ...game.hands,
+      [player]: [
+        ...game.hands[player],
+        ...takenCards
+      ]
+    },
+
+    phase: "play",
+
     pendingMandatoryCardId: isInitialCard
       ? null
       : selectedCard.id
   };
 }
-
 // ==========================================
 // VALORE CARTE
 // ==========================================
