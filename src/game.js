@@ -11,7 +11,14 @@ const OTHER_PLAYER = {
   player2: "player1"
 };
 
-// Crea due mazzi francesi completi, con quattro jolly ciascuno.
+const RANK_INDEX = Object.fromEntries(
+  RANKS.map((rank, index) => [rank, index])
+);
+
+// ==========================================
+// CREAZIONE E MESCOLAMENTO DEL MAZZO
+// ==========================================
+
 export function createDeck() {
   const deck = [];
 
@@ -40,7 +47,6 @@ export function createDeck() {
   return deck;
 }
 
-// Mescola le carte senza modificare il mazzo originale.
 export function shuffleDeck(deck) {
   const cards = [...deck];
 
@@ -52,7 +58,10 @@ export function shuffleDeck(deck) {
   return cards;
 }
 
-// Prepara una nuova mano.
+// ==========================================
+// INIZIO DELLA PARTITA
+// ==========================================
+
 export function createInitialGame() {
   const deck = shuffleDeck(createDeck());
 
@@ -97,10 +106,17 @@ export function createInitialGame() {
   };
 }
 
-// Controlla che il giocatore possa effettuare l'azione.
+// ==========================================
+// CONTROLLO DEL TURNO
+// ==========================================
+
 function checkTurn(game, player) {
   if (!game || game.status !== "playing") {
     throw new Error("La partita non è in corso.");
+  }
+
+  if (!OTHER_PLAYER[player]) {
+    throw new Error("Giocatore non valido.");
   }
 
   if (player !== game.currentPlayer) {
@@ -108,7 +124,10 @@ function checkTurn(game, player) {
   }
 }
 
-// Pesca dal mazzo coperto.
+// ==========================================
+// PESCA DAL MAZZO COPERTO
+// ==========================================
+
 export function drawFromStock(game, player) {
   checkTurn(game, player);
 
@@ -139,10 +158,15 @@ export function drawFromStock(game, player) {
   };
 }
 
-// Pesca dal pozzo degli scarti.
-// cardIndex indica la carta scelta contando dall'inizio del pozzo.
-// Tutte le carte successive vengono aggiunte alla mano.
-export function drawFromDiscard(game, player, cardIndex = null) {
+// ==========================================
+// PESCA DAL POZZO DEGLI SCARTI
+// ==========================================
+
+export function drawFromDiscard(
+  game,
+  player,
+  cardIndex = null
+) {
   checkTurn(game, player);
 
   if (game.phase !== "draw") {
@@ -166,12 +190,11 @@ export function drawFromDiscard(game, player, cardIndex = null) {
     throw new Error("Posizione della carta non valida.");
   }
 
-  const selectedCard = pile[index];
-
   // La prima carta iniziale può essere presa liberamente.
   const isInitialCard = pile.length === 1 && index === 0;
 
   const takenCards = pile.slice(index);
+  const selectedCard = pile[index];
 
   return {
     ...game,
@@ -194,7 +217,10 @@ export function drawFromDiscard(game, player, cardIndex = null) {
   };
 }
 
-// Scarta una carta e passa il turno all'avversario.
+// ==========================================
+// SCARTO E PASSAGGIO DEL TURNO
+// ==========================================
+
 export function discardCard(game, player, cardId) {
   checkTurn(game, player);
 
@@ -222,7 +248,9 @@ export function discardCard(game, player, cardId) {
   );
 
   if (cardIndex === -1) {
-    throw new Error("La carta selezionata non è nella tua mano.");
+    throw new Error(
+      "La carta selezionata non è nella tua mano."
+    );
   }
 
   const [discardedCard] = hand.splice(cardIndex, 1);
@@ -250,7 +278,10 @@ export function discardCard(game, player, cardId) {
   };
 }
 
-// Calcola il valore di una carta secondo le regole concordate.
+// ==========================================
+// VALORE DELLE CARTE
+// ==========================================
+
 export function cardPoints(card) {
   if (card.joker) return 25;
 
@@ -269,7 +300,6 @@ export function cardPoints(card) {
   return 0;
 }
 
-// Calcola il totale delle carte di una mano.
 export function calculateHandPoints(hand) {
   return hand.reduce(
     (total, card) => total + cardPoints(card),
@@ -277,7 +307,10 @@ export function calculateHandPoints(hand) {
   );
 }
 
-// Restituisce una descrizione leggibile della carta.
+// ==========================================
+// DESCRIZIONE DELLE CARTE
+// ==========================================
+
 export function getCardLabel(card) {
   if (card.joker) return "Jolly";
 
@@ -292,29 +325,9 @@ export function getCardLabel(card) {
 }
 
 // ==========================================
-// VALIDAZIONE DELLE COMBINAZIONI
+// IDENTIFICAZIONE DELLA CARTA RAPPRESENTATA
 // ==========================================
 
-const RANK_INDEX = {
-  A: 0,
-  "2": 1,
-  "3": 2,
-  "4": 3,
-  "5": 4,
-  "6": 5,
-  "7": 6,
-  "8": 7,
-  "9": 8,
-  "10": 9,
-  J: 10,
-  Q: 11,
-  K: 12
-};
-
-const VALID_SUITS = ["cuori", "quadri", "fiori", "picche"];
-
-// Restituisce la carta rappresentata.
-// Per i jolly è obbligatorio dichiarare rank e suit.
 function getEffectiveCard(card) {
   if (!card || typeof card !== "object") {
     throw new Error("Carta non valida.");
@@ -325,8 +338,11 @@ function getEffectiveCard(card) {
 
     if (
       !represented ||
-      !Object.hasOwn(RANK_INDEX, represented.rank) ||
-      !VALID_SUITS.includes(represented.suit)
+      !Object.prototype.hasOwnProperty.call(
+        RANK_INDEX,
+        represented.rank
+      ) ||
+      !SUITS.includes(represented.suit)
     ) {
       throw new Error(
         "Devi specificare quale carta rappresenta il jolly."
@@ -340,8 +356,11 @@ function getEffectiveCard(card) {
   }
 
   if (
-    !Object.hasOwn(RANK_INDEX, card.rank) ||
-    !VALID_SUITS.includes(card.suit)
+    !Object.prototype.hasOwnProperty.call(
+      RANK_INDEX,
+      card.rank
+    ) ||
+    !SUITS.includes(card.suit)
   ) {
     throw new Error("Carta naturale non valida.");
   }
@@ -352,8 +371,10 @@ function getEffectiveCard(card) {
   };
 }
 
-// Controlla una scala dello stesso seme.
-// L'Asso può essere prima del 2 o dopo il K.
+// ==========================================
+// VALIDAZIONE DELLE SCALE
+// ==========================================
+
 export function validateScale(cards) {
   if (!Array.isArray(cards) || cards.length < 3) {
     return {
@@ -362,10 +383,12 @@ export function validateScale(cards) {
     };
   }
 
-  if (cards.length > 13) {
+  // Una scala normale può contenere al massimo
+  // 13 carte. La pinnacolone ne contiene 14.
+  if (cards.length > 14) {
     return {
       valid: false,
-      reason: "Una scala non può superare 13 carte."
+      reason: "La scala contiene troppe carte."
     };
   }
 
@@ -381,10 +404,54 @@ export function validateScale(cards) {
       };
     }
 
+    const hasJoker = cards.some(card => card.joker);
+
     const positions = effectiveCards.map(
       card => RANK_INDEX[card.rank]
     );
 
+    // PINNACOLONE:
+    // A-2-3-4-5-6-7-8-9-10-J-Q-K-A
+    // Deve essere naturale, senza jolly.
+    if (cards.length === 14) {
+      if (hasJoker) {
+        return {
+          valid: false,
+          reason: "La pinnacolone non può contenere jolly."
+        };
+      }
+
+      const counts = {};
+
+      for (const position of positions) {
+        counts[position] = (counts[position] || 0) + 1;
+      }
+
+      const correctPinnacolone =
+        counts[0] === 2 &&
+        RANKS.slice(1).every(
+          (_, index) => counts[index + 1] === 1
+        );
+
+      if (!correctPinnacolone) {
+        return {
+          valid: false,
+          reason: "Le carte non formano una pinnacolone."
+        };
+      }
+
+      return {
+        valid: true,
+        type: "scale",
+        hasJoker: false,
+        isPinnacola: true,
+        isPinnacolone: true,
+        doublesScore: true
+      };
+    }
+
+    // Nelle scale normali non possono esserci
+    // due carte che rappresentano lo stesso valore.
     if (new Set(positions).size !== positions.length) {
       return {
         valid: false,
@@ -393,7 +460,7 @@ export function validateScale(cards) {
     }
 
     // Verifica la sequenza circolare:
-    // ... Q-K-A-2-3 ...
+    // A-2-3 ... Q-K-A-2-3 ...
     const isConsecutive = Array.from(
       { length: 13 },
       (_, start) => {
@@ -417,13 +484,12 @@ export function validateScale(cards) {
       };
     }
 
-    const hasJoker = cards.some(card => card.joker);
-
     return {
       valid: true,
       type: "scale",
       hasJoker,
       isPinnacola: cards.length >= 7 && !hasJoker,
+      isPinnacolone: false,
       doublesScore: cards.length >= 7 && !hasJoker
     };
   } catch (error) {
@@ -434,8 +500,10 @@ export function validateScale(cards) {
   }
 }
 
-// Controlla tris e poker.
-// Le carte devono avere lo stesso valore e semi diversi.
+// ==========================================
+// VALIDAZIONE DI TRIS E POKER
+// ==========================================
+
 export function validateSet(cards) {
   if (
     !Array.isArray(cards) ||
@@ -476,6 +544,8 @@ export function validateSet(cards) {
       valid: true,
       type: isPoker ? "poker" : "tris",
       hasJoker,
+      isPinnacola: false,
+      isPinnacolone: false,
       doublesScore: isPoker && !hasJoker
     };
   } catch (error) {
@@ -486,7 +556,10 @@ export function validateSet(cards) {
   }
 }
 
-// Controlla una combinazione in base al tipo.
+// ==========================================
+// VALIDAZIONE GENERALE DELLE COMBINAZIONI
+// ==========================================
+
 export function validateMeld(cards, type) {
   if (type === "scale") {
     return validateScale(cards);
@@ -502,7 +575,10 @@ export function validateMeld(cards, type) {
   };
 }
 
-// Crea una combinazione solo se è valida.
+// ==========================================
+// CREAZIONE DI UNA COMBINAZIONE
+// ==========================================
+
 export function createMeld(cards, type, owner) {
   const result = validateMeld(cards, type);
 
@@ -517,15 +593,14 @@ export function createMeld(cards, type, owner) {
     cards: cards.map(card => ({ ...card })),
     hasJoker: result.hasJoker,
     isPinnacola: result.isPinnacola || false,
+    isPinnacolone: result.isPinnacolone || false,
     doublesScore: result.doublesScore
   };
 }
 
- 
 // ==========================================
 // CALARE UNA COMBINAZIONE SUL TAVOLO
 // ==========================================
-
 
 export function layMeld(
   game,
@@ -580,6 +655,8 @@ export function layMeld(
     return { ...card };
   });
 
+  // La carta obbligatoria raccolta dal pozzo
+  // deve essere inclusa nella combinazione.
   if (
     game.pendingMandatoryCardId &&
     !cardIds.includes(game.pendingMandatoryCardId)
@@ -626,55 +703,3 @@ export function layMeld(
   };
 }
 
-
-  // Se hai raccolto dal pozzo, devi giocare
-  // proprio la carta che hai scelto.
-  if (
-    game.pendingMandatoryCardId &&
-    !cardIds.includes(game.pendingMandatoryCardId)
-  ) {
-    throw new Error(
-      "Devi includere nella combinazione la carta scelta dal pozzo."
-    );
-  }
-
-  // Verifica la validità della combinazione.
-  const meld = createMeld(selectedCards, type, player);
-
-  // Rimuove dalla mano tutte le carte calate.
-  const remainingHand = hand.filter(
-    card => !cardIds.includes(card.id)
-  );
-
-  return {
-    ...game,
-
-    hands: {
-      ...game.hands,
-      [player]: remainingHand
-    },
-
-    melds: {
-      ...game.melds,
-      [player]: [
-        ...game.melds[player],
-        meld
-      ]
-    },
-
-    hasPlayedPinnacola: {
-      ...game.hasPlayedPinnacola,
-      [player]:
-        game.hasPlayedPinnacola[player] ||
-        meld.isPinnacola
-    },
-
-    pendingMandatoryCardId:
-      game.pendingMandatoryCardId &&
-      cardIds.includes(game.pendingMandatoryCardId)
-        ? null
-        : game.pendingMandatoryCardId
-  };
-}
-
- 
