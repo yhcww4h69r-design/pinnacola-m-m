@@ -820,11 +820,14 @@ export function addCardsToMeld(
       )
     },
 
+    // Il credito della pinnacola va al giocatore
+    // che completa la combinazione, non al proprietario.
+    // Inoltre deve trattarsi di una pinnacola appena completata.
     hasPlayedPinnacola: {
       ...game.hasPlayedPinnacola,
-      [ownerKey]:
-        game.hasPlayedPinnacola[ownerKey] ||
-        updatedMeld.isPinnacola
+      [player]:
+        game.hasPlayedPinnacola[player] ||
+        (!existingMeld.isPinnacola && updatedMeld.isPinnacola)
     },
 
     pendingMandatoryCardId:
@@ -971,4 +974,3 @@ export function replaceMeldJoker(
         : game.pendingMandatoryCardId
   };
 }
-
