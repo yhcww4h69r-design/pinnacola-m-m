@@ -291,4 +291,234 @@ export function getCardLabel(card) {
   return `${card.rank}${suits[card.suit]}`;
 }
 
+// ==========================================
+// VALIDAZIONE DELLE COMBINAZIONI
+// ==========================================
+
+const RANK_INDEX = {
+  A: 0,
+  "2": 1,
+  "3": 2,
+  "4": 3,
+  "5": 4,
+  "6": 5,
+  "7": 6,
+  "8": 7,
+  "9": 8,
+  "10": 9,
+  J: 10,
+  Q: 11,
+  K: 12
+};
+
+const VALID_SUITS = ["cuori", "quadri", "fiori", "picche"];
+
+// Restituisce la carta rappresentata.
+// Per i jolly è obbligatorio dichiarare rank e suit.
+function getEffectiveCard(card) {
+  if (!card || typeof card !== "object") {
+    throw new Error("Carta non valida.");
+  }
+
+  if (card.joker) {
+    const represented = card.represents;
+
+    if (
+      !represented ||
+      !Object.hasOwn(RANK_INDEX, represented.rank) ||
+      !VALID_SUITS.includes(represented.suit)
+    ) {
+      throw new Error(
+        "Devi specificare quale carta rappresenta il jolly."
+      );
+    }
+
+    return {
+      rank: represented.rank,
+      suit: represented.suit
+    };
+  }
+
+  if (
+    !Object.hasOwn(RANK_INDEX, card.rank) ||
+    !VALID_SUITS.includes(card.suit)
+  ) {
+    throw new Error("Carta naturale non valida.");
+  }
+
+  return {
+    rank: card.rank,
+    suit: card.suit
+  };
+}
+
+// Controlla una scala dello stesso seme.
+// L'Asso può essere prima del 2 o dopo il K.
+export function validateScale(cards) {
+  if (!Array.isArray(cards) || cards.length < 3) {
+    return {
+      valid: false,
+      reason: "Una scala deve contenere almeno 3 carte."
+    };
+  }
+
+  if (cards.length > 13) {
+    return {
+      valid: false,
+      reason: "Una scala non può superare 13 carte."
+    };
+  }
+
+  try {
+    const effectiveCards = cards.map(getEffectiveCard);
+
+    const suit = effectiveCards[0].suit;
+
+    if (!effectiveCards.every(card => card.suit === suit)) {
+      return {
+        valid: false,
+        reason: "Tutte le carte devono essere dello stesso seme."
+      };
+    }
+
+    const positions = effectiveCards.map(
+      card => RANK_INDEX[card.rank]
+    );
+
+    if (new Set(positions).size !== positions.length) {
+      return {
+        valid: false,
+        reason: "La scala contiene valori ripetuti."
+      };
+    }
+
+    // Verifica la sequenza circolare:
+    // ... Q-K-A-2-3 ...
+    const isConsecutive = Array.from(
+      { length: 13 },
+      (_, start) => {
+        const expected = new Set(
+          Array.from(
+            { length: cards.length },
+            (_, offset) => (start + offset) % 13
+          )
+        );
+
+        return positions.every(position =>
+          expected.has(position)
+        );
+      }
+    ).some(Boolean);
+
+    if (!isConsecutive) {
+      return {
+        valid: false,
+        reason: "Le carte non formano una scala consecutiva."
+      };
+    }
+
+    const hasJoker = cards.some(card => card.joker);
+
+    return {
+      valid: true,
+      type: "scale",
+      hasJoker,
+      isPinnacola: cards.length >= 7 && !hasJoker,
+      doublesScore: cards.length >= 7 && !hasJoker
+    };
+  } catch (error) {
+    return {
+      valid: false,
+      reason: error.message
+    };
+  }
+}
+
+// Controlla tris e poker.
+// Le carte devono avere lo stesso valore e semi diversi.
+export function validateSet(cards) {
+  if (
+    !Array.isArray(cards) ||
+    cards.length < 3 ||
+    cards.length > 4
+  ) {
+    return {
+      valid: false,
+      reason: "Un tris o poker deve contenere 3 o 4 carte."
+    };
+  }
+
+  try {
+    const effectiveCards = cards.map(getEffectiveCard);
+
+    const rank = effectiveCards[0].rank;
+
+    if (!effectiveCards.every(card => card.rank === rank)) {
+      return {
+        valid: false,
+        reason: "Tutte le carte devono avere lo stesso valore."
+      };
+    }
+
+    const suits = effectiveCards.map(card => card.suit);
+
+    if (new Set(suits).size !== suits.length) {
+      return {
+        valid: false,
+        reason: "I semi devono essere tutti diversi."
+      };
+    }
+
+    const hasJoker = cards.some(card => card.joker);
+    const isPoker = cards.length === 4;
+
+    return {
+      valid: true,
+      type: isPoker ? "poker" : "tris",
+      hasJoker,
+      doublesScore: isPoker && !hasJoker
+    };
+  } catch (error) {
+    return {
+      valid: false,
+      reason: error.message
+    };
+  }
+}
+
+// Controlla una combinazione in base al tipo.
+export function validateMeld(cards, type) {
+  if (type === "scale") {
+    return validateScale(cards);
+  }
+
+  if (type === "set") {
+    return validateSet(cards);
+  }
+
+  return {
+    valid: false,
+    reason: "Tipo di combinazione non riconosciuto."
+  };
+}
+
+// Crea una combinazione solo se è valida.
+export function createMeld(cards, type, owner) {
+  const result = validateMeld(cards, type);
+
+  if (!result.valid) {
+    throw new Error(result.reason);
+  }
+
+  return {
+    id: crypto.randomUUID(),
+    owner,
+    type: result.type,
+    cards: cards.map(card => ({ ...card })),
+    hasJoker: result.hasJoker,
+    isPinnacola: result.isPinnacola || false,
+    doublesScore: result.doublesScore
+  };
+}
+
  
